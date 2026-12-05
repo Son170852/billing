@@ -1,5 +1,5 @@
 // Offline cache for the billing app. Bump VERSION when you upload new app files.
-var VERSION = 'billing-v2.2';
+var VERSION = 'billing-v2.3';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {

@@ -114,6 +114,7 @@ function money(n) { return r2(n).toFixed(2); }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function dmy(s) { var p = String(s).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; }
+function dmyLocal(iso) { var d = new Date(iso); return isNaN(d) ? '' : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
 function hhmm(iso) { var d = new Date(iso); return isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function $(id) { return document.getElementById(id); }
 function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, ms || 3000); }
@@ -126,6 +127,8 @@ function timeAgo(ts) {
 }
 function myDocs() { return S.docs.filter(function (d) { return d.company === S.config.company; }); }
 function pending() { return S.docs.filter(function (d) { return !d.synced && !d.conflict; }); }
+function pendingVoids() { return S.docs.filter(function (d) { return d.voided && !d.voided.synced && !d.conflict; }); }
+function live(d) { return !d.voided && !d.conflict; }
 function conflicts() { return S.docs.filter(function (d) { return d.conflict; }); }
 function termsText(c) {
   if (!c) return '';
@@ -165,7 +168,7 @@ function priceFor(cust, item, oq) {
 // Returns are valued at what the customer was charged: linked invoice > last invoice price > level price at minimum order
 function returnPrice(cust, item, linkedInvoice) {
   var inv = linkedInvoice && S.docs.filter(function (d) { return d.docNo === linkedInvoice; })[0];
-  if (inv) { var ln = inv.lines.filter(function (l) { return l.itemCode === item.code; })[0]; if (ln) return { price: ln.price, src: 'As invoiced' }; }
+  if (inv && live(inv)) { var ln = inv.lines.filter(function (l) { return l.itemCode === item.code; })[0]; if (ln) return { price: ln.price, src: 'As invoiced' }; }
   var localLast = null;
   S.docs.forEach(function (d) {
     if (d.type === 'INV' && d.customerId === cust.id && d.company === S.config.company) d.lines.forEach(function (l) {
@@ -195,13 +198,18 @@ function balances() {
   function fresh(d) { return !d.synced || (d.syncedAt || 0) > pulledAt; }   // not yet counted by the Sheet
   if (m) m.openInvoices.forEach(function (i) { map[i.docNo] = { docNo: i.docNo, date: i.date, customerId: i.customerId, customerName: i.customerName, total: i.total, balance: i.balance }; });
   myDocs().forEach(function (d) {
-    if (d.type === 'INV' && !d.conflict && fresh(d) && !map[d.docNo])
+    if (d.type === 'INV' && live(d) && fresh(d) && !map[d.docNo])
       map[d.docNo] = { docNo: d.docNo, date: d.date, customerId: d.customerId, customerName: d.customerName, total: d.total, balance: d.total };
     if (d.type === 'INV' && map[d.docNo]) map[d.docNo].createdAt = d.createdAt;
   });
   myDocs().forEach(function (d) {
-    if (d.type === 'CN' && !d.conflict && d.linkedInvoice && fresh(d) && map[d.linkedInvoice])
+    if (d.type === 'CN' && live(d) && d.linkedInvoice && fresh(d) && map[d.linkedInvoice])
       map[d.linkedInvoice].balance = r2(map[d.linkedInvoice].balance - d.total);
+  });
+  myDocs().forEach(function (d) {   // voided on this phone, Sheet not told yet
+    if (!d.voided || d.voided.synced) return;
+    if (d.type === 'INV') delete map[d.docNo];
+    if (d.type === 'CN' && d.linkedInvoice && !fresh(d) && map[d.linkedInvoice]) map[d.linkedInvoice].balance = r2(map[d.linkedInvoice].balance + d.total);
   });
   return map;
 }
@@ -272,10 +280,19 @@ function sync(manual) {
       });
     });
   })(list.slice(i, i + 40));
+  chain = chain.then(function () {
+    var pv = pendingVoids(); if (!pv.length) return;
+    return api({ action: 'push', docs: [], voids: pv.map(function (d) {
+      return { docNo: d.docNo, reason: d.voided.reason, by: d.voided.by, device: d.device, at: d.voided.at };
+    }) }).then(function (r) {
+      (r.voided || []).forEach(function (no) { var d = getDoc(no); if (d && d.voided) d.voided.synced = true; });
+      save();
+    });
+  });
   c.companies.forEach(function (co) {
     chain = chain.then(function () { return api({ action: 'pull', company: co, device: c.device, staff: c.staff }); })
       .then(function (p) {
-        S.master[co] = { company: p.company, customers: p.customers, items: p.items, priceLevels: p.priceLevels, priceRules: p.priceRules,
+        S.master[co] = { pinHash: p.pinHash || '', company: p.company, customers: p.customers, items: p.items, priceLevels: p.priceLevels, priceRules: p.priceRules,
           prices: p.prices, lastPrices: p.lastPrices || {}, openInvoices: p.openInvoices, lastSeq: p.lastSeq, lastSeqDevice: c.device, pulledAt: Date.now() };
         save();
       });
@@ -297,7 +314,7 @@ function prune() {   // keep phone storage small: drop synced documents older th
   S.docs = S.docs.filter(function (d) { return !d.synced || d.date >= cs; });
 }
 function badge() {
-  var b = $('syncBadge'), p = pending().length, cf = conflicts().length;
+  var b = $('syncBadge'), p = pending().length + pendingVoids().length, cf = conflicts().length;
   b.className = 'badge' + (cf ? ' err' : p ? ' warn' : '');
   if (syncing) b.textContent = 'Syncing…';
   else if (cf) b.textContent = '⚠ Number clash';
@@ -337,12 +354,13 @@ function render() {
   else if (screen === 'edit') { app.innerHTML = vEdit(); afterEdit(); }
   else if (screen === 'view') app.innerHTML = vView(screenArg);
   else if (screen === 'list') app.innerHTML = vList();
+  else if (screen === 'void') app.innerHTML = vVoid(screenArg);
   else app.innerHTML = vHome();
 }
 
 /* ---- Home ---- */
 function vHome() {
-  var p = pending().length, cf = conflicts(), d = draft();
+  var p = pending().length + pendingVoids().length, cf = conflicts(), d = draft();
   var h = '';
   if (cf.length) h += '<div class="card err"><b>Number clash:</b> ' + cf.map(function (x) { return esc(x.docNo); }).join(', ') +
     ' already exist in the Sheet from another phone. Two phones are using the same device code. Tell the office before issuing more.</div>';
@@ -489,7 +507,7 @@ function addItem(code) {
 }
 var REASONS = ['Expired', 'Damaged', 'Unsold', 'Wrong item', 'Other'];
 function linesHtml() {
-  var d = draft(), isCN = d.type === 'CN', pe = S.config.allowPriceEdit;
+  var d = draft(), isCN = d.type === 'CN', pe = S.config.allowPriceEdit || d.priceEdit;
   if (!d.lines.length) return '<div class="muted" style="padding:8px 0">No items yet. Search below and tap to add.</div>';
   return d.lines.map(function (l, i) {
     return '<div class="line"><div class="name">' + esc(l.itemName) + ' <span class="muted">' + esc(l.itemCode) + '</span></div><div class="ctl">' +
@@ -579,14 +597,54 @@ function getDoc(no) { return S.docs.filter(function (d) { return d.docNo === no;
 function vView(no) {
   var d = getDoc(no); if (!d) return '<p>Document not found.</p><button class="btn" onclick="show(\'home\')">Home</button>';
   var h = '<h2>' + ({ INV: 'Invoice ', CN: 'Credit Note ', CS: 'Sale ' })[d.type] + esc(d.docNo) + '</h2>';
+  if (d.voided) h += '<div class="card err"><b>VOIDED</b> – ' + esc(d.voided.reason) + ' · by ' + esc(d.voided.by) + ' · ' + dmyLocal(d.voided.at) + ' ' + hhmm(d.voided.at) + (d.voided.synced ? '' : ' · <span class="warn">office not told yet (waiting for signal)</span>') + '</div>';
   h += '<div class="muted" style="margin-bottom:8px">' + (d.conflict ? '<span class="err">⚠ Number clash – tell office</span>' : d.synced ? '<span class="ok">✓ Sent to office</span>' : '<span class="warn">Waiting for signal – saved on phone</span>') + '</div>';
   h += '<pre class="receipt">' + esc(receiptText(d)) + '</pre><div class="actions">';
   if (d.type === 'CS') h += '<button class="big" onclick="newDoc(\'CS\')">🛒 Next sale</button><button class="big alt" onclick="printDoc(\'' + esc(d.docNo) + '\')">🖨 Print again</button>';
   else h += '<button class="big" onclick="printDoc(\'' + esc(d.docNo) + '\')">🖨 Print</button>';
   if (d.type === 'INV') h += '<button class="big cn" onclick="newDoc(\'CN\',\'' + esc(d.docNo) + '\')">↩ Add return (CN) for this invoice</button>';
   if (d.type === 'CN' && d.linkedInvoice && getDoc(d.linkedInvoice)) h += '<button class="big alt" onclick="show(\'view\',\'' + esc(d.linkedInvoice) + '\')">🧾 Open invoice ' + esc(d.linkedInvoice) + ' (shows net to collect)</button>';
+  if (!d.voided && !d.conflict) h += '<button class="big alt" onclick="show(\'void\',\'' + esc(d.docNo) + '\')">✏️ Correct / void (manager)</button>';
   h += '<button class="big alt" onclick="show(\'home\')">✓ Done</button></div>';
   return h;
+}
+var VOID_REASONS = ['Wrong payment method', 'Wrong quantity', 'Wrong price', 'Wrong item', 'Wrong customer', 'Customer cancelled', 'Other'];
+function vVoid(no) {
+  var d = getDoc(no); if (!d) return '<p>Document not found.</p>';
+  var cns = d.type === 'INV' ? S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && live(x); }) : [];
+  return '<h2>✏️ Correct / void ' + esc(d.docNo) + '</h2><div class="card">' +
+    '<div>' + esc(d.type === 'CS' ? d.paymentMethod : d.customerName) + ' · <b>RM ' + money(d.total) + '</b></div>' +
+    '<label>Reason</label><select id="vReason">' + VOID_REASONS.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select>' +
+    '<label>Manager PIN</label><input id="vPin" type="password" inputmode="numeric" autocomplete="off">' +
+    (cns.length ? '<p class="warn">This invoice has return ' + cns.map(function (x) { return esc(x.docNo); }).join(', ') + ' linked to it. After re-issuing, void and re-issue the return too, linked to the new invoice.</p>' : '') +
+    '<p class="muted">The old document is kept and marked VOID. It is not deleted. "Void & correct" opens a copy to fix and print as a new document.</p></div>' +
+    '<div class="actions"><button class="big" onclick="doVoid(\'' + esc(no) + '\',true)">Void & correct</button>' +
+    '<button class="big cn" onclick="doVoid(\'' + esc(no) + '\',false)">Void only</button>' +
+    '<button class="big alt" onclick="show(\'view\',\'' + esc(no) + '\')">Back</button></div>';
+}
+function sha256(t) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) {
+    return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  });
+}
+function doVoid(no, reissue) {
+  var d = getDoc(no); if (!d) return;
+  var m = S.master[d.company], pin = $('vPin').value.trim(), reason = $('vReason').value;
+  if (!m || !m.pinHash) { toast('No manager PIN yet. Set MANAGER_PIN in the Settings tab of the Sheet, then Sync.', 5000); return; }
+  if (!pin) { toast('Enter the manager PIN'); return; }
+  sha256(pin).then(function (h) {
+    if (h !== m.pinHash) { toast('Wrong PIN'); $('vPin').value = ''; return; }
+    d.voided = { reason: reason, by: S.config.staff || S.config.device, at: new Date().toISOString(), synced: false };
+    if (reissue) {
+      if (S.config.company !== d.company) S.config.company = d.company;
+      S.drafts[d.company] = { type: d.type, date: d.date, customerId: d.customerId, customerName: d.customerName, terms: d.type === 'CS' ? '' : d.terms,
+        linkedInvoice: d.linkedInvoice || '', notes: 'Replaces ' + d.docNo, paymentMethod: d.paymentMethod || '', amountReceived: d.amountReceived === '' || d.amountReceived == null ? '' : d.amountReceived,
+        priceEdit: true, replaces: d.docNo,
+        lines: d.lines.map(function (l) { return { itemCode: l.itemCode, itemName: l.itemName, unit: l.unit, qty: l.qty, price: l.price, reason: l.reason, manual: true, src: 'As before' }; }) };
+      save(); toast(d.docNo + ' voided. Fix it and save.', 3500); show('edit');
+    } else { save(); toast(d.docNo + ' voided'); show('view', no); }
+    sync(false);
+  });
 }
 function wrap(s, w) {
   var words = String(s || '').split(/\s+/), out = [], cur = '';
@@ -615,6 +673,7 @@ function receiptText(d) {
   if (real(co.phone)) center('Tel: ' + co.phone);
   rule('=');
   center(({ INV: 'INVOICE', CN: 'CREDIT NOTE (GOODS RETURN)', CS: 'CASH SALE RECEIPT' })[d.type]);
+  if (d.voided) center('*** VOIDED - NOT VALID ***');
   rule('=');
   lr('No:', d.docNo);
   lr('Date:', dmy(d.date) + (d.type === 'CS' ? ' ' + hhmm(d.createdAt) : ''));
@@ -635,7 +694,7 @@ function receiptText(d) {
   }
   lr(d.type === 'CN' ? 'RETURN TOTAL  RM' : 'TOTAL  RM', money(d.total));
   if (d.type === 'INV') {
-    var cns = S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && !x.conflict; });
+    var cns = S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && live(x); });
     var net = d.total;
     cns.forEach(function (cn) { lr('Less ' + cn.docNo, '-' + money(cn.total)); net = r2(net - cn.total); });
     var b = balances()[d.docNo];
@@ -682,18 +741,21 @@ function vList() {
   if (isCafe()) {
     var by = {}, tot = 0;
     M().company.paymentMethods.forEach(function (pm) { by[pm] = { n: 0, amt: 0 }; });
-    docs.forEach(function (d) { if (d.type !== 'CS') return; var k = d.paymentMethod || 'Cash'; by[k] = by[k] || { n: 0, amt: 0 }; by[k].n++; by[k].amt += d.total; tot += d.total; });
+    var vn = 0, va = 0;
+    docs.forEach(function (d) { if (d.type === 'CS' && d.voided) { vn++; va += d.total; } });
+    docs.forEach(function (d) { if (d.type !== 'CS' || !live(d)) return; var k = d.paymentMethod || 'Cash'; by[k] = by[k] || { n: 0, amt: 0 }; by[k].n++; by[k].amt += d.total; tot += d.total; });
     h += '<div class="card"><b>Closing summary</b><table class="sum">' + Object.keys(by).map(function (k) {
       return '<tr><td>' + esc(k) + ' <span class="muted">(' + by[k].n + ' sales)</span></td><td class="r">RM ' + money(by[k].amt) + '</td></tr>'; }).join('') +
-      '<tr><td><b>Total sales</b></td><td class="r">RM ' + money(tot) + '</td></tr></table>' +
+      '<tr><td><b>Total sales</b></td><td class="r">RM ' + money(tot) + '</td></tr>' +
+      (vn ? '<tr><td class="err">Voided (not counted) <span class="muted">(' + vn + ')</span></td><td class="r err">RM ' + money(va) + '</td></tr>' : '') + '</table>' +
       '<button class="btn" style="margin-top:10px;width:100%" onclick="printClosing()">🖨 Print closing summary</button></div>';
   } else {
     var inv = 0, cn = 0;
-    docs.forEach(function (d) { if (d.type === 'INV') inv += d.total; else if (d.type === 'CN') cn += d.total; });
+    docs.forEach(function (d) { if (!live(d)) return; if (d.type === 'INV') inv += d.total; else if (d.type === 'CN') cn += d.total; });
     h += '<div class="card"><div class="row"><div>Invoices<br><b>RM ' + money(inv) + '</b></div><div>Returns<br><b class="err">RM ' + money(cn) + '</b></div><div>Net<br><b>RM ' + money(inv - cn) + '</b></div></div></div>';
   }
   h += '<div class="card">' + (docs.length ? docs.map(function (d) {
-    return '<div class="doc" onclick="show(\'view\',\'' + esc(d.docNo) + '\')"><div><b>' + esc(d.type === 'CS' ? (d.paymentMethod + ' · ' + hhmm(d.createdAt)) : d.customerName) + '</b><span class="tag ' + d.type + '">' + d.type + '</span><div class="muted">' + esc(d.docNo) + (d.linkedInvoice ? ' → ' + esc(d.linkedInvoice) : '') + ' · ' + dmy(d.date) + '</div></div>' +
+    return '<div class="doc" onclick="show(\'view\',\'' + esc(d.docNo) + '\')"><div><b>' + esc(d.type === 'CS' ? (d.paymentMethod + ' · ' + hhmm(d.createdAt)) : d.customerName) + '</b><span class="tag ' + d.type + '">' + d.type + '</span>' + (d.voided ? '<span class="tag CN">VOID</span>' : '') + '<div class="muted">' + esc(d.docNo) + (d.linkedInvoice ? ' → ' + esc(d.linkedInvoice) : '') + ' · ' + dmy(d.date) + '</div></div>' +
       '<div class="r"><b>' + (d.type === 'CN' ? '-' : '') + money(d.total) + '</b><div class="muted">' + (d.conflict ? '<span class="err">clash</span>' : d.synced ? '<span class="ok">sent</span>' : '<span class="warn">waiting</span>') + '</div></div></div>';
   }).join('') : '<div class="muted">No documents.</div>') + '</div>';
   h += '<div class="row"><button class="btn" onclick="listAll=!listAll;render()">' + (listAll ? 'Show today only' : 'Show all on phone') + '</button><button class="btn" onclick="show(\'home\')">Home</button></div>';
@@ -702,11 +764,15 @@ function vList() {
 function printClosing() {
   var t = today(), W = S.config.paper === '80' ? 48 : 32, co = M().company, L = [], by = {}, tot = 0, n = 0;
   co.paymentMethods.forEach(function (pm) { by[pm] = 0; });
-  myDocs().forEach(function (d) { if (d.type === 'CS' && d.date === t) { by[d.paymentMethod] = (by[d.paymentMethod] || 0) + d.total; tot += d.total; n++; } });
+  var vn = 0, va = 0;
+  myDocs().forEach(function (d) { if (d.type === 'CS' && d.date === t && d.voided) { vn++; va += d.total; } });
+  myDocs().forEach(function (d) { if (d.type === 'CS' && d.date === t && live(d)) { by[d.paymentMethod] = (by[d.paymentMethod] || 0) + d.total; tot += d.total; n++; } });
   function lr(a, b) { L.push(a + new Array(Math.max(1, W - a.length - b.length + 1)).join(' ') + b); }
   L.push(co.name); L.push('DAILY CLOSING ' + dmy(t)); L.push('Device ' + S.config.device + ' · ' + (S.config.staff || '')); L.push(new Array(W + 1).join('='));
   Object.keys(by).forEach(function (k) { lr(k, money(by[k])); });
-  L.push(new Array(W + 1).join('-')); lr('TOTAL (' + n + ' sales)', money(tot)); L.push(new Array(W + 1).join('='));
+  L.push(new Array(W + 1).join('-')); lr('TOTAL (' + n + ' sales)', money(tot));
+  if (vn) lr('Voided, not counted (' + vn + ')', money(va));
+  L.push(new Array(W + 1).join('='));
   L.push(''); L.push('Cash counted: ____________'); L.push(''); L.push('Checked by:   ____________'); L.push(''); L.push(''); L.push('');
   var text = L.join('\n');
   if (S.config.printMode === 'system') { setPaper(); $('printArea').textContent = text; window.print(); }
@@ -719,7 +785,7 @@ render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 window.addEventListener('online', function () { sync(false); });
-setInterval(function () { if (pending().length || Date.now() - (S.lastSyncOk || 0) > 30 * 60000) sync(false); }, 90000);
+setInterval(function () { if (pending().length || pendingVoids().length || Date.now() - (S.lastSyncOk || 0) > 30 * 60000) sync(false); }, 90000);
 if (S.config.apiUrl) sync(false);
 </script>
 </body>
