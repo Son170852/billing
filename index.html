@@ -90,7 +90,7 @@
 <script>
 /* ================= Storage ================= */
 var STORE = 'bakeryBilling.v1';
-var APP_VERSION = '2.5';
+var APP_VERSION = '2.6';
 var S = (function () { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })();
 S.config = S.config || { paper: '58', printMode: 'rawbt', allowPriceEdit: false };
 if (!S.config.companies && S.config.company) S.config.companies = [S.config.company];   // upgrade from v1
@@ -98,6 +98,7 @@ S.master = S.master || {};
 S.seq = S.seq || {};
 S.docs = S.docs || [];
 S.drafts = S.drafts || {};
+S.newMaster = S.newMaster || [];   // customers / items added on this device, not yet in the Sheet
 if (S.draft) { S.drafts[S.config.company] = S.draft; delete S.draft; }
 var ALL_COMPANIES = [['FJ', 'Fujisan Bakery Sdn. Bhd.'], ['SR', 'Sweet and Roll Bakery'], ['FC', 'Fujisan Bakery Cafe'], ['SC', 'Sweet and Roll Bakery Cafe']];
 function save() {
@@ -128,6 +129,16 @@ function timeAgo(ts) {
 }
 function idOf(d) { return d.company + '|' + d.docNo; }
 function myDocs() { return S.docs.filter(function (d) { return d.company === S.config.company; }); }
+function mergeNew(co) {   // put this device's new customers/items into the lists straight away
+  var m = S.master[co]; if (!m) return;
+  S.newMaster.forEach(function (x) {
+    var r = x.row; if (r.company !== co) return;
+    if (x.kind === 'customer' && !m.customers.some(function (c) { return c.id === r.id; }))
+      m.customers.push({ id: r.id, name: r.name, address: r.address || '', phone: r.phone || '', terms: r.terms, creditDays: r.creditDays === '' ? '' : Number(r.creditDays), priceLevel: r.priceLevel || '' });
+    if (x.kind === 'item' && !m.items.some(function (i) { return i.code === r.code; }))
+      m.items.push({ code: r.code, name: r.name, unit: r.unit, price: r.price === '' ? 0 : Number(r.price), counts: r.counts !== false });
+  });
+}
 function pending() { return S.docs.filter(function (d) { return !d.synced && !d.conflict; }); }
 function pendingVoids() { return S.docs.filter(function (d) { return d.voided && !d.voided.synced && !d.conflict; }); }
 function live(d) { return !d.voided && !d.conflict; }
@@ -269,6 +280,17 @@ function sync(manual) {
   syncing = true; badge();
   var list = pending();
   var chain = Promise.resolve();
+  var nm = S.newMaster.filter(function (x) { return !x.synced; });
+  if (nm.length) chain = chain.then(function () {
+    return api({ action: 'push', docs: [],
+      customers: nm.filter(function (x) { return x.kind === 'customer'; }).map(function (x) { return x.row; }),
+      items: nm.filter(function (x) { return x.kind === 'item'; }).map(function (x) { return x.row; }) })
+    .then(function (r) {
+      var ok = (r.addedCustomers || []).concat(r.addedItems || []);
+      nm.forEach(function (x) { if (ok.indexOf(x.row.company + '|' + (x.row.id || x.row.code)) >= 0) x.synced = true; });
+      save();
+    });
+  });
   for (var i = 0; i < list.length; i += 40) (function (batch) {
     chain = chain.then(function () {
       return api({ action: 'push', docs: batch.map(function (d) {
@@ -298,6 +320,12 @@ function sync(manual) {
       .then(function (p) {
         S.master[co] = { pinHash: p.pinHash || '', company: p.company, customers: p.customers, items: p.items, priceLevels: p.priceLevels, priceRules: p.priceRules,
           prices: p.prices, lastPrices: p.lastPrices || {}, openInvoices: p.openInvoices, lastSeq: p.lastSeq, lastSeqDevice: c.device, pulledAt: Date.now() };
+        mergeNew(co);
+        S.newMaster = S.newMaster.filter(function (x) {   // forget ones the Sheet now has
+          if (!x.synced || x.row.company !== co) return true;
+          var m = S.master[co];
+          return x.kind === 'customer' ? !m.customers.some(function (c) { return c.id === x.row.id; }) : !m.items.some(function (i) { return i.code === x.row.code; });
+        });
         save();
       });
   });
@@ -318,7 +346,7 @@ function prune() {   // keep phone storage small: drop synced documents older th
   S.docs = S.docs.filter(function (d) { return !d.synced || d.date >= cs; });
 }
 function badge() {
-  var b = $('syncBadge'), p = pending().length + pendingVoids().length, cf = conflicts().length;
+  var b = $('syncBadge'), p = pending().length + pendingVoids().length + S.newMaster.filter(function (x) { return !x.synced; }).length, cf = conflicts().length;
   b.className = 'badge' + (cf ? ' err' : p ? ' warn' : '');
   if (syncing) b.textContent = 'Syncing…';
   else if (cf) b.textContent = '⚠ Number clash';
@@ -359,6 +387,8 @@ function render() {
   else if (screen === 'view') app.innerHTML = vView(screenArg);
   else if (screen === 'list') app.innerHTML = vList();
   else if (screen === 'void') app.innerHTML = vVoid(screenArg);
+  else if (screen === 'addCust') app.innerHTML = vAddCust(screenArg);
+  else if (screen === 'addItem') app.innerHTML = vAddItem(screenArg);
   else app.innerHTML = vHome();
 }
 
@@ -381,6 +411,8 @@ function vHome() {
        (p ? '<b class="warn">' + p + ' document(s) waiting for signal</b>' : '<span class="ok">All documents sent</span>') +
        '<div class="muted">Last sync: ' + timeAgo(S.lastSyncOk) + (S.lastError ? ' · <span class="err">' + esc(S.lastError) + '</span>' : '') + '</div></div>' +
        '<button class="btn" style="flex:0 0 auto" onclick="sync(true)">Sync now</button></div></div>';
+  h += '<div class="row" style="margin-bottom:10px">' + (isCafe() ? '' : '<button class="btn" onclick="show(\'addCust\')">➕ Add customer</button>') +
+       '<button class="btn" onclick="show(\'addItem\')">➕ Add item</button></div>';
   h += '<button class="btn" onclick="show(\'settings\')">⚙ Settings</button>';
   h += '<p class="muted" style="text-align:center">App version ' + APP_VERSION + '</p>';
   return h;
@@ -485,7 +517,8 @@ function custResults() {
   M().customers.forEach(function (c) { if (out.length < 40 && (!q || c.name.toLowerCase().indexOf(q) >= 0 || c.id.toLowerCase().indexOf(q) >= 0)) out.push(c); });
   $('custList').innerHTML = out.map(function (c) {
     return '<button class="pick" onclick="pickCustomer(\'' + esc(c.id) + '\')">' + esc(c.name) + '<small>' + esc(c.id) + ' · ' + esc(termsText(c)) + (c.priceLevel ? ' · ' + esc(c.priceLevel) : '') + '</small></button>';
-  }).join('') || '<div class="muted" style="padding:10px">No match</div>';
+  }).join('') + (q ? '<button class="pick" style="color:var(--blue)" onclick="show(\'addCust\',' + JSON.stringify($('custQ').value).replace(/"/g, '&quot;') + ')">➕ Add "' + esc($('custQ').value) + '" as a new customer (manager)</button>' : '') +
+  (out.length || q ? '' : '<div class="muted" style="padding:10px">No customers yet. Tap Sync now.</div>');
 }
 function pickCustomer(id) {
   var d = draft(), c = findCustomer(id);
@@ -500,7 +533,7 @@ function itemResults() {
   $('itemList').innerHTML = out.map(function (i) {
     var p = d.type === 'CS' ? i.price : d.type === 'CN' ? returnPrice(cust, i, d.linkedInvoice).price : priceFor(cust, i, oq).price;
     return '<button class="pick" onclick="addItem(\'' + esc(i.code) + '\')">' + esc(i.name) + '<small>' + esc(i.code) + ' · ' + (p > 0 ? 'RM' + money(p) : 'type price at till') + (i.unit ? ' / ' + esc(i.unit) : '') + '</small></button>';
-  }).join('') || '<div class="muted" style="padding:10px">No match</div>';
+  }).join('') + (q ? '<button class="pick" style="color:var(--blue)" onclick="show(\'addItem\',' + JSON.stringify($('itemQ').value).replace(/"/g, '&quot;') + ')">➕ Add "' + esc($('itemQ').value) + '" as a new item (manager)</button>' : '');
 }
 function addItem(code) {
   var d = draft(), it = getItem(code); if (!it) return;
@@ -616,6 +649,74 @@ function vView(no) {
   if (!d.voided && !d.conflict) h += '<button class="big alt" onclick="show(\'void\',\'' + esc(idOf(d)) + '\')">✏️ Correct / void (manager)</button>';
   h += '<button class="big alt" onclick="show(\'home\')">✓ Done</button></div>';
   return h;
+}
+function nextMasterId(kind) {   // FJC-M1-001 for customers, FJ-M1-001 for items: unique per device, works offline
+  var c = S.config, m = M(), base = kind === 'customer' ? c.company + 'C-' + c.device + '-' : c.company + '-' + c.device + '-', n = 0;
+  var ids = kind === 'customer' ? m.customers.map(function (x) { return x.id; }) : m.items.map(function (x) { return x.code; });
+  S.newMaster.forEach(function (x) { if (x.row.company === c.company) ids.push(x.row.id || x.row.code); });
+  ids.forEach(function (id) { if (String(id).indexOf(base) === 0) n = Math.max(n, Number(String(id).substr(base.length)) || 0); });
+  return base + String(n + 1).padStart(3, '0');
+}
+function vAddCust(name) {
+  var m = M(), lv = (m.priceLevels || []).map(function (l) { return l.l; });
+  return '<h2>➕ Add customer – ' + esc(S.config.company) + '</h2><div class="card">' +
+    '<label>Shop / customer name</label><input id="nName" value="' + esc(name || '') + '">' +
+    '<div class="row"><div><label>Terms</label><select id="nTerms" onchange="$(\'nDaysW\').style.display=this.value===\'Credit\'?\'\':\'none\'"><option>Cash</option><option>Credit</option></select></div>' +
+    '<div id="nDaysW" style="display:none"><label>Credit days</label><input id="nDays" type="number" inputmode="numeric" placeholder="30"></div></div>' +
+    '<label>Customer type (price level)</label><select id="nLevel"><option value="">– Standard prices –</option>' + lv.map(function (l) { return '<option>' + esc(l) + '</option>'; }).join('') + '</select>' +
+    '<label>Address (optional)</label><input id="nAddr">' +
+    '<label>Phone (optional)</label><input id="nPhone" type="tel">' +
+    '<label>Manager PIN</label><input id="nPin" type="password" inputmode="numeric" autocomplete="off"></div>' +
+    '<div class="row"><button class="btn primary" onclick="saveNewCust()">Save customer</button><button class="btn" onclick="show(draft() ? \'edit\' : \'home\')">Cancel</button></div>' +
+    '<p class="muted">Special prices for this customer are set in the Prices tab of the Sheet.</p>';
+}
+function vAddItem(name) {
+  return '<h2>➕ Add item – ' + esc(S.config.company) + '</h2><div class="card">' +
+    '<label>Item name (include the size, e.g. "Butter Bun 6 pcs")</label><input id="nName" value="' + esc(name || '') + '">' +
+    '<div class="row"><div><label>Unit</label><select id="nUnit"><option>pc</option><option>pkt</option><option>box</option><option>kg</option></select></div>' +
+    '<div><label>Price (RM)</label><input id="nPrice" type="number" inputmode="decimal" step="any" placeholder="blank = type at sale"></div></div>' +
+    (isCafe() ? '' : '<label class="chk"><input type="checkbox" id="nCounts" checked> Counts toward the minimum order</label>') +
+    '<label>Manager PIN</label><input id="nPin" type="password" inputmode="numeric" autocomplete="off"></div>' +
+    '<div class="row"><button class="btn primary" onclick="saveNewItem()">Save item</button><button class="btn" onclick="show(draft() ? \'edit\' : \'home\')">Cancel</button></div>' +
+    (isCafe() ? '' : '<p class="muted">The price here is the standard price. Distributor and special prices are set in the Sheet.</p>');
+}
+function checkPin(then) {
+  var m = M(), pin = $('nPin').value.trim();
+  if (!m || !m.pinHash) { toast('No manager PIN yet. Set MANAGER_PIN in the Settings tab of the Sheet, then Sync.', 5000); return; }
+  if (!pin) { toast('Enter the manager PIN'); return; }
+  sha256(pin).then(function (h) { if (h !== m.pinHash) { toast('Wrong PIN'); $('nPin').value = ''; } else then(); });
+}
+function afterAdd(kind, row) {
+  S.newMaster.push({ kind: kind, row: row, synced: false });
+  mergeNew(S.config.company); save();
+  var d = draft();
+  if (d && kind === 'customer' && !d.customerId && d.type !== 'CS') { pickCustomer(row.id); show('edit'); }
+  else if (d && kind === 'item' && d.customerId) { show('edit'); addItem(row.code); }
+  else if (d) show('edit');
+  else show('home');
+  toast((kind === 'customer' ? 'Customer ' : 'Item ') + row.name + ' added ✓', 2500);
+  sync(false);
+}
+function saveNewCust() {
+  var name = $('nName').value.trim().replace(/\s+/g, ' ');
+  if (!name) { toast('Type the customer name'); return; }
+  if (M().customers.some(function (c) { return same(c.name, name); })) { toast('"' + name + '" is already a customer'); return; }
+  var terms = $('nTerms').value, days = terms === 'Credit' ? $('nDays').value.trim() : '';
+  checkPin(function () {
+    afterAdd('customer', { id: nextMasterId('customer'), company: S.config.company, name: name, terms: terms, creditDays: days, priceLevel: $('nLevel').value,
+      address: $('nAddr').value.trim(), phone: $('nPhone').value.trim(), by: S.config.staff || '', device: S.config.device, at: today() });
+  });
+}
+function saveNewItem() {
+  var name = $('nName').value.trim().replace(/\s+/g, ' ');
+  if (!name) { toast('Type the item name'); return; }
+  if (M().items.some(function (i) { return same(i.name, name); })) { toast('"' + name + '" is already an item'); return; }
+  var price = $('nPrice').value.trim();
+  if (price !== '' && !(Number(price) >= 0)) { toast('Price must be a number'); return; }
+  checkPin(function () {
+    afterAdd('item', { code: nextMasterId('item'), company: S.config.company, name: name, unit: $('nUnit').value, price: price === '' ? '' : Number(price),
+      counts: $('nCounts') ? $('nCounts').checked : true, by: S.config.staff || '', device: S.config.device, at: today() });
+  });
 }
 var VOID_REASONS = ['Wrong payment method', 'Wrong quantity', 'Wrong price', 'Wrong item', 'Wrong customer', 'Customer cancelled', 'Other'];
 function vVoid(no) {
