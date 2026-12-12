@@ -90,6 +90,7 @@
 <script>
 /* ================= Storage ================= */
 var STORE = 'bakeryBilling.v1';
+var APP_VERSION = '2.5';
 var S = (function () { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })();
 S.config = S.config || { paper: '58', printMode: 'rawbt', allowPriceEdit: false };
 if (!S.config.companies && S.config.company) S.config.companies = [S.config.company];   // upgrade from v1
@@ -125,6 +126,7 @@ function timeAgo(ts) {
   var h = Math.round(m / 60); if (h < 24) return h + ' h ago';
   return Math.round(h / 24) + ' days ago';
 }
+function idOf(d) { return d.company + '|' + d.docNo; }
 function myDocs() { return S.docs.filter(function (d) { return d.company === S.config.company; }); }
 function pending() { return S.docs.filter(function (d) { return !d.synced && !d.conflict; }); }
 function pendingVoids() { return S.docs.filter(function (d) { return d.voided && !d.voided.synced && !d.conflict; }); }
@@ -167,7 +169,7 @@ function priceFor(cust, item, oq) {
 }
 // Returns are valued at what the customer was charged: linked invoice > last invoice price > level price at minimum order
 function returnPrice(cust, item, linkedInvoice) {
-  var inv = linkedInvoice && S.docs.filter(function (d) { return d.docNo === linkedInvoice; })[0];
+  var inv = linkedInvoice && getDoc(S.config.company + '|' + linkedInvoice);
   if (inv && live(inv)) { var ln = inv.lines.filter(function (l) { return l.itemCode === item.code; })[0]; if (ln) return { price: ln.price, src: 'As invoiced' }; }
   var localLast = null;
   S.docs.forEach(function (d) {
@@ -226,17 +228,18 @@ function openInvoicesFor(customerId) {
 }
 
 /* ================= Numbering ================= */
-function nextNo(type) {
-  var c = S.config, prefix = c.company + '-' + c.device + '-';
-  var key = prefix + type, m = M();
-  var server = (m && m.lastSeqDevice === c.device && m.lastSeq && m.lastSeq[type]) || 0;
+function yymmdd(dateStr) { return String(dateStr || today()).replace(/-/g, '').slice(2, 8); }
+// INV-261210-V1-0001: prefix, document date, device, running number that restarts every day for this device
+function nextNo(type, date) {
+  var c = S.config, ymd = yymmdd(date), base = type + '-' + ymd + '-' + c.device + '-', key = c.company + '|' + base, m = M();
+  var server = (m && m.lastSeqDevice === c.device && m.lastSeq && m.lastSeq[type + '-' + ymd]) || 0;
   var local = 0;
   S.docs.forEach(function (d) {
-    if (d.docNo.indexOf(key) === 0) local = Math.max(local, Number(d.docNo.substr(key.length)) || 0);
+    if (d.company === c.company && d.docNo.indexOf(base) === 0) local = Math.max(local, Number(d.docNo.substr(base.length)) || 0);
   });
   var n = Math.max(S.seq[key] || 0, server, local) + 1;
   S.seq[key] = n;
-  return key + String(n).padStart(5, '0');
+  return base + String(n).padStart(4, '0');
 }
 
 /* ================= Sync ================= */
@@ -274,8 +277,9 @@ function sync(manual) {
                  createdAt: d.createdAt, lines: d.lines, paymentMethod: d.paymentMethod || '', amountReceived: d.amountReceived == null ? '' : d.amountReceived };
       }) }).then(function (r) {
         var now = Date.now();
-        r.accepted.forEach(function (no) { var d = S.docs.filter(function (x) { return x.docNo === no; })[0]; if (d) { d.synced = true; d.syncedAt = now; } });
-        r.conflicts.forEach(function (no) { var d = S.docs.filter(function (x) { return x.docNo === no; })[0]; if (d) d.conflict = true; });
+        function find(k) { return batch.filter(function (x) { return idOf(x) === k || x.docNo === k; })[0]; }
+        r.accepted.forEach(function (k) { var d = find(k); if (d) { d.synced = true; d.syncedAt = now; } });
+        r.conflicts.forEach(function (k) { var d = find(k); if (d) d.conflict = true; });
         save();
       });
     });
@@ -283,7 +287,7 @@ function sync(manual) {
   chain = chain.then(function () {
     var pv = pendingVoids(); if (!pv.length) return;
     return api({ action: 'push', docs: [], voids: pv.map(function (d) {
-      return { docNo: d.docNo, reason: d.voided.reason, by: d.voided.by, device: d.device, at: d.voided.at };
+      return { docNo: d.docNo, company: d.company, reason: d.voided.reason, by: d.voided.by, device: d.device, at: d.voided.at };
     }) }).then(function (r) {
       (r.voided || []).forEach(function (no) { var d = getDoc(no); if (d && d.voided) d.voided.synced = true; });
       save();
@@ -378,6 +382,7 @@ function vHome() {
        '<div class="muted">Last sync: ' + timeAgo(S.lastSyncOk) + (S.lastError ? ' · <span class="err">' + esc(S.lastError) + '</span>' : '') + '</div></div>' +
        '<button class="btn" style="flex:0 0 auto" onclick="sync(true)">Sync now</button></div></div>';
   h += '<button class="btn" onclick="show(\'settings\')">⚙ Settings</button>';
+  h += '<p class="muted" style="text-align:center">App version ' + APP_VERSION + '</p>';
   return h;
 }
 
@@ -397,7 +402,8 @@ function vSettings() {
     '<label class="chk"><input type="checkbox" id="sPE" ' + (c.allowPriceEdit ? 'checked' : '') + '> Allow price change on this phone (office phone only)</label>' +
     '</div><div class="row"><button class="btn primary" onclick="saveSettings()">Save & download data</button>' +
     (M() ? '<button class="btn" onclick="show(\'home\')">Back</button>' : '') + '</div>' +
-    '<p class="muted">Device code examples: V1, V2 for vans · S1, S2 for front store. Never give two phones the same code.</p>';
+    '<p class="muted">Device code examples: V1, V2 for vans · S1, S2 for front store. Never give two phones the same code.</p>' +
+    '<p class="muted">App version ' + APP_VERSION + '</p>';
 }
 function saveSettings() {
   var dev = $('sDev').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -419,8 +425,8 @@ function newDoc(type, linkTo) {
   var d = { type: type, date: today(), customerId: '', customerName: '', terms: '', linkedInvoice: '', lines: [], notes: '', paymentMethod: '', amountReceived: '' };
   if (type === 'CS') { d.customerId = 'WALKIN'; d.customerName = 'Walk-in customer'; d.paymentMethod = M().company.paymentMethods[0] || 'Cash'; }
   if (linkTo) {
-    var inv = S.docs.filter(function (x) { return x.docNo === linkTo; })[0] || balances()[linkTo];
-    if (inv) { d.customerId = inv.customerId; d.customerName = inv.customerName; d.linkedInvoice = linkTo; d.terms = termsText(findCustomer(inv.customerId)); }
+    var inv = getDoc(linkTo) || balances()[linkTo];
+    if (inv) { d.customerId = inv.customerId; d.customerName = inv.customerName; d.linkedInvoice = inv.docNo; d.terms = termsText(findCustomer(inv.customerId)); }
   }
   S.drafts[S.config.company] = d; save(); show('edit');
 }
@@ -579,7 +585,7 @@ function saveDoc() {
     if (/cash/i.test(d.paymentMethod) && d.amountReceived !== '' && Number(d.amountReceived) < total) { toast('Cash received is less than the total'); return; }
   }
   var doc = {
-    docNo: nextNo(d.type), company: c.company, type: d.type, date: d.date || today(),
+    docNo: nextNo(d.type, d.date || today()), company: c.company, type: d.type, date: d.date || today(),
     customerId: d.customerId, customerName: d.customerName, terms: d.type === 'CS' ? d.paymentMethod : d.terms,
     linkedInvoice: d.type === 'CN' ? d.linkedInvoice : '',
     lines: lines.map(function (l) { return { itemCode: l.itemCode, itemName: l.itemName, unit: l.unit, qty: Number(l.qty), price: Number(l.price), amount: r2(l.qty * l.price), reason: l.reason || '' }; }),
@@ -587,31 +593,34 @@ function saveDoc() {
     paymentMethod: d.type === 'CS' ? d.paymentMethod : '', amountReceived: d.type === 'CS' && d.amountReceived !== '' ? Number(d.amountReceived) : ''
   };
   S.docs.push(doc); delete S.drafts[c.company]; save();
-  show('view', doc.docNo);
-  if (doc.type === 'CS') printDoc(doc.docNo);
+  show('view', idOf(doc));
+  if (doc.type === 'CS') printDoc(idOf(doc));
   sync(false);
 }
 
 /* ---- View / print ---- */
-function getDoc(no) { return S.docs.filter(function (d) { return d.docNo === no; })[0]; }
+function getDoc(id) {   // id = "FJ|INV-261210-V1-0001" (a bare number means the company now selected)
+  id = String(id); if (id.indexOf('|') < 0) id = S.config.company + '|' + id;
+  return S.docs.filter(function (d) { return idOf(d) === id; })[0];
+}
 function vView(no) {
   var d = getDoc(no); if (!d) return '<p>Document not found.</p><button class="btn" onclick="show(\'home\')">Home</button>';
   var h = '<h2>' + ({ INV: 'Invoice ', CN: 'Credit Note ', CS: 'Sale ' })[d.type] + esc(d.docNo) + '</h2>';
   if (d.voided) h += '<div class="card err"><b>VOIDED</b> – ' + esc(d.voided.reason) + ' · by ' + esc(d.voided.by) + ' · ' + dmyLocal(d.voided.at) + ' ' + hhmm(d.voided.at) + (d.voided.synced ? '' : ' · <span class="warn">office not told yet (waiting for signal)</span>') + '</div>';
   h += '<div class="muted" style="margin-bottom:8px">' + (d.conflict ? '<span class="err">⚠ Number clash – tell office</span>' : d.synced ? '<span class="ok">✓ Sent to office</span>' : '<span class="warn">Waiting for signal – saved on phone</span>') + '</div>';
   h += '<pre class="receipt">' + esc(receiptText(d)) + '</pre><div class="actions">';
-  if (d.type === 'CS') h += '<button class="big" onclick="newDoc(\'CS\')">🛒 Next sale</button><button class="big alt" onclick="printDoc(\'' + esc(d.docNo) + '\')">🖨 Print again</button>';
-  else h += '<button class="big" onclick="printDoc(\'' + esc(d.docNo) + '\')">🖨 Print</button>';
-  if (d.type === 'INV') h += '<button class="big cn" onclick="newDoc(\'CN\',\'' + esc(d.docNo) + '\')">↩ Add return (CN) for this invoice</button>';
-  if (d.type === 'CN' && d.linkedInvoice && getDoc(d.linkedInvoice)) h += '<button class="big alt" onclick="show(\'view\',\'' + esc(d.linkedInvoice) + '\')">🧾 Open invoice ' + esc(d.linkedInvoice) + ' (shows net to collect)</button>';
-  if (!d.voided && !d.conflict) h += '<button class="big alt" onclick="show(\'void\',\'' + esc(d.docNo) + '\')">✏️ Correct / void (manager)</button>';
+  if (d.type === 'CS') h += '<button class="big" onclick="newDoc(\'CS\')">🛒 Next sale</button><button class="big alt" onclick="printDoc(\'' + esc(idOf(d)) + '\')">🖨 Print again</button>';
+  else h += '<button class="big" onclick="printDoc(\'' + esc(idOf(d)) + '\')">🖨 Print</button>';
+  if (d.type === 'INV') h += '<button class="big cn" onclick="newDoc(\'CN\',\'' + esc(idOf(d)) + '\')">↩ Add return (CN) for this invoice</button>';
+  if (d.type === 'CN' && d.linkedInvoice && getDoc(d.company + '|' + d.linkedInvoice)) h += '<button class="big alt" onclick="show(\'view\',\'' + esc(d.company + '|' + d.linkedInvoice) + '\')">🧾 Open invoice ' + esc(d.linkedInvoice) + ' (shows net to collect)</button>';
+  if (!d.voided && !d.conflict) h += '<button class="big alt" onclick="show(\'void\',\'' + esc(idOf(d)) + '\')">✏️ Correct / void (manager)</button>';
   h += '<button class="big alt" onclick="show(\'home\')">✓ Done</button></div>';
   return h;
 }
 var VOID_REASONS = ['Wrong payment method', 'Wrong quantity', 'Wrong price', 'Wrong item', 'Wrong customer', 'Customer cancelled', 'Other'];
 function vVoid(no) {
   var d = getDoc(no); if (!d) return '<p>Document not found.</p>';
-  var cns = d.type === 'INV' ? S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && live(x); }) : [];
+  var cns = d.type === 'INV' ? S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && x.company === d.company && live(x); }) : [];
   return '<h2>✏️ Correct / void ' + esc(d.docNo) + '</h2><div class="card">' +
     '<div>' + esc(d.type === 'CS' ? d.paymentMethod : d.customerName) + ' · <b>RM ' + money(d.total) + '</b></div>' +
     '<label>Reason</label><select id="vReason">' + VOID_REASONS.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select>' +
@@ -694,7 +703,7 @@ function receiptText(d) {
   }
   lr(d.type === 'CN' ? 'RETURN TOTAL  RM' : 'TOTAL  RM', money(d.total));
   if (d.type === 'INV') {
-    var cns = S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && live(x); });
+    var cns = S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && x.company === d.company && live(x); });
     var net = d.total;
     cns.forEach(function (cn) { lr('Less ' + cn.docNo, '-' + money(cn.total)); net = r2(net - cn.total); });
     var b = balances()[d.docNo];
@@ -755,7 +764,7 @@ function vList() {
     h += '<div class="card"><div class="row"><div>Invoices<br><b>RM ' + money(inv) + '</b></div><div>Returns<br><b class="err">RM ' + money(cn) + '</b></div><div>Net<br><b>RM ' + money(inv - cn) + '</b></div></div></div>';
   }
   h += '<div class="card">' + (docs.length ? docs.map(function (d) {
-    return '<div class="doc" onclick="show(\'view\',\'' + esc(d.docNo) + '\')"><div><b>' + esc(d.type === 'CS' ? (d.paymentMethod + ' · ' + hhmm(d.createdAt)) : d.customerName) + '</b><span class="tag ' + d.type + '">' + d.type + '</span>' + (d.voided ? '<span class="tag CN">VOID</span>' : '') + '<div class="muted">' + esc(d.docNo) + (d.linkedInvoice ? ' → ' + esc(d.linkedInvoice) : '') + ' · ' + dmy(d.date) + '</div></div>' +
+    return '<div class="doc" onclick="show(\'view\',\'' + esc(idOf(d)) + '\')"><div><b>' + esc(d.type === 'CS' ? (d.paymentMethod + ' · ' + hhmm(d.createdAt)) : d.customerName) + '</b><span class="tag ' + d.type + '">' + d.type + '</span>' + (d.voided ? '<span class="tag CN">VOID</span>' : '') + '<div class="muted">' + esc(d.docNo) + (d.linkedInvoice ? ' → ' + esc(d.linkedInvoice) : '') + ' · ' + dmy(d.date) + '</div></div>' +
       '<div class="r"><b>' + (d.type === 'CN' ? '-' : '') + money(d.total) + '</b><div class="muted">' + (d.conflict ? '<span class="err">clash</span>' : d.synced ? '<span class="ok">sent</span>' : '<span class="warn">waiting</span>') + '</div></div></div>';
   }).join('') : '<div class="muted">No documents.</div>') + '</div>';
   h += '<div class="row"><button class="btn" onclick="listAll=!listAll;render()">' + (listAll ? 'Show today only' : 'Show all on phone') + '</button><button class="btn" onclick="show(\'home\')">Home</button></div>';
@@ -782,7 +791,15 @@ function printClosing() {
 /* ================= Start ================= */
 setPaper();
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+if ('serviceWorker' in navigator) {
+  var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {   // a new version was installed: reload once to show it
+    if (!hadController || reloaded) return;
+    if (draft() && screen === 'edit') { toast('App updated. It will refresh after this document.', 4000); return; }
+    reloaded = true; window.location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) { reg.update(); }).catch(function () {});
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 window.addEventListener('online', function () { sync(false); });
 setInterval(function () { if (pending().length || pendingVoids().length || Date.now() - (S.lastSyncOk || 0) > 30 * 60000) sync(false); }, 90000);
