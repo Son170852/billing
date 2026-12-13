@@ -9,66 +9,96 @@
 <link rel="icon" href="icon-192.png">
 <style id="pageSize">@page { size: 58mm auto; margin: 0; }</style>
 <style>
-  :root { --blue:#002FA7; --ink:#1a1a1a; --muted:#666; --line:#ddd; --bg:#f4f5f8; --red:#c62828; --green:#2e7d32; --amber:#b26a00; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); font-size:16px; }
-  header { background:var(--blue); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; }
-  header .co { font-weight:700; font-size:15px; line-height:1.2; }
-  header .sub { font-size:12px; opacity:.85; }
-  .badge { font-size:12px; padding:4px 8px; border-radius:12px; background:rgba(255,255,255,.18); white-space:nowrap; cursor:pointer; }
-  .badge.warn { background:#ffb300; color:#000; }
-  .badge.err { background:#ff5252; }
-  #coBar { display:none; gap:6px; padding:8px 12px; background:#e6ebfa; position:sticky; top:52px; z-index:4; }
-  #coBar button { flex:1; padding:10px; border-radius:20px; border:2px solid var(--blue); background:#fff; color:var(--blue); font-weight:700; }
-  #coBar button.on { background:var(--blue); color:#fff; }
-  main { padding:12px; max-width:640px; margin:0 auto; }
-  h2 { margin:6px 0 12px; font-size:20px; }
-  .card { background:#fff; border-radius:10px; padding:12px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
-  .big { display:block; width:100%; padding:18px; margin:0 0 10px; font-size:18px; font-weight:600; border:0; border-radius:10px; color:#fff; background:var(--blue); text-align:left; }
-  .big.cn { background:#8e2a2a; }
-  .big.alt { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  :root {
+    --blue:#002FA7; --blue-2:#1E4FD8; --blue-soft:#E8EEFC; --ink:#1B1F2A; --muted:#6B7280; --line:#ECE7DE;
+    --bg:#FAF6EF; --card:#FFFFFF; --red:#C2410C; --red-soft:#FDEDE4; --green:#15803D; --green-soft:#E6F4EA; --amber:#B45309; --amber-soft:#FEF3C7;
+    --radius:16px; --shadow:0 1px 2px rgba(27,31,42,.04), 0 4px 14px rgba(27,31,42,.06);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); font-size:16px; line-height:1.4; }
+  header { background:linear-gradient(135deg, #002FA7 0%, #1E4FD8 100%); color:#fff; padding:14px 16px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px rgba(0,47,167,.25); }
+  header .co { font-weight:800; font-size:16px; letter-spacing:.2px; line-height:1.2; }
+  header .sub { font-size:12px; opacity:.85; margin-top:2px; }
+  .badge { font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.18); white-space:nowrap; cursor:pointer; border:1px solid rgba(255,255,255,.25); }
+  .badge.warn { background:#FCD34D; color:#3B2F00; border-color:#FCD34D; }
+  .badge.err { background:#F87171; border-color:#F87171; }
+  #coBar { display:none; gap:6px; padding:10px 12px; background:var(--bg); position:sticky; top:62px; z-index:4; border-bottom:1px solid var(--line); }
+  #coBar button { flex:1; padding:9px 6px; border-radius:999px; border:1.5px solid #CBD5F5; background:#fff; color:var(--blue); font-weight:700; font-size:14px; }
+  #coBar button.on { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 8px rgba(0,47,167,.3); }
+  main { padding:14px 14px 28px; max-width:640px; margin:0 auto; }
+  h2 { margin:4px 2px 14px; font-size:21px; font-weight:800; letter-spacing:-.2px; }
+  .card { background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:12px; box-shadow:var(--shadow); border:1px solid #F1ECE3; }
+  .card.err { background:var(--red-soft); border-color:#F8C9B2; color:#7C2D12; }
   button { font:inherit; cursor:pointer; }
-  .btn { padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; font-weight:600; }
-  .btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button:active { transform:scale(.98); }
+  .big { display:flex; align-items:center; gap:12px; width:100%; padding:16px; margin:0 0 10px; font-size:17px; font-weight:700; border:0; border-radius:var(--radius); color:#fff; background:var(--blue); text-align:left; box-shadow:0 4px 14px rgba(0,47,167,.25); }
+  .big.cn { background:#9A3412; box-shadow:0 4px 14px rgba(154,52,18,.22); }
+  .big.alt { background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow); }
+  .btn { padding:12px 14px; border-radius:12px; border:1px solid #E2DCD1; background:#fff; font-weight:600; color:var(--ink); }
+  .btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 3px 10px rgba(0,47,167,.25); }
   .btn.danger { color:var(--red); }
-  .row { display:flex; gap:8px; align-items:center; }
+  .row { display:flex; gap:10px; align-items:center; }
   .row > * { flex:1; }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  label.chk { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:15px; margin:6px 0; }
-  label.chk input { width:auto; }
-  input, select, textarea { width:100%; padding:11px; font:inherit; border:1px solid #c9ccd3; border-radius:8px; background:#fff; }
-  input[type=number] { text-align:right; }
-  .list button.pick { display:block; width:100%; text-align:left; padding:11px; border:0; border-bottom:1px solid var(--line); background:#fff; }
-  .list button.pick small { color:var(--muted); display:block; }
-  .list { max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-top:6px; background:#fff; }
-  .line { border-bottom:1px solid var(--line); padding:8px 0; }
-  .line .name { font-weight:600; }
-  .line .ctl { display:grid; grid-template-columns: 1fr 1.1fr 1fr 40px; gap:6px; align-items:center; margin-top:4px; }
-  .line .amt { text-align:right; font-weight:600; }
-  .line .pr { text-align:right; font-size:14px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 5px; text-transform:uppercase; letter-spacing:.4px; }
+  label.chk { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:15px; margin:8px 0; text-transform:none; letter-spacing:0; font-weight:500; }
+  label.chk input { width:20px; height:20px; accent-color:var(--blue); }
+  input, select, textarea { width:100%; padding:12px; font:inherit; border:1.5px solid #E2DCD1; border-radius:12px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(0,47,167,.12); }
+  input[type=number] { text-align:right; font-variant-numeric:tabular-nums; }
+  .list { max-height:320px; overflow:auto; border:1px solid var(--line); border-radius:12px; margin-top:8px; background:#fff; }
+  .list button.pick { display:block; width:100%; text-align:left; padding:12px 14px; border:0; border-bottom:1px solid #F3EEE6; background:#fff; font-weight:600; }
+  .list button.pick:last-child { border-bottom:0; }
+  .list button.pick small { color:var(--muted); display:block; font-weight:400; margin-top:2px; }
+  .line { border-bottom:1px solid #F3EEE6; padding:10px 0; }
+  .line .name { font-weight:700; }
+  .line .ctl { display:grid; grid-template-columns: 1fr 1.1fr 1fr 40px; gap:8px; align-items:center; margin-top:6px; }
+  .line .amt { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .line .pr { text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
   .line .pr small { display:block; color:var(--muted); font-size:11px; }
-  .x { border:0; background:none; color:var(--red); font-size:22px; }
-  .total { display:flex; justify-content:space-between; font-size:20px; font-weight:700; padding:8px 0; }
+  .x { border:0; background:#FBEDEA; color:var(--red); font-size:20px; width:36px; height:36px; border-radius:10px; }
+  .total { display:flex; justify-content:space-between; font-size:22px; font-weight:800; padding:8px 0; font-variant-numeric:tabular-nums; }
   .muted { color:var(--muted); font-size:13px; }
-  .warn { color:var(--amber); }
-  .err { color:var(--red); }
-  .ok { color:var(--green); }
-  .chosen { display:flex; justify-content:space-between; align-items:center; background:#eef2ff; padding:10px; border-radius:8px; }
-  .pm { display:grid; grid-template-columns: repeat(auto-fit, minmax(90px,1fr)); gap:8px; margin-top:6px; }
-  .pm button { padding:14px 6px; border-radius:8px; border:2px solid var(--line); background:#fff; font-weight:700; }
-  .pm button.on { border-color:var(--blue); background:#e6ebfa; color:var(--blue); }
-  pre.receipt { background:#fffef7; border:1px dashed #bbb; padding:10px; font-size:12px; line-height:1.35; overflow:auto; white-space:pre; font-family: "Courier New", ui-monospace, monospace; }
-  .doc { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
-  .doc .r { text-align:right; }
-  .tag { font-size:11px; padding:1px 6px; border-radius:8px; background:#eee; margin-left:4px; }
-  .tag.CN { background:#fde2e2; color:#8e2a2a; }
-  .tag.INV { background:#e3e9ff; color:var(--blue); }
-  .tag.CS { background:#e3f5e5; color:var(--green); }
-  .actions { display:grid; gap:8px; }
-  table.sum { width:100%; border-collapse:collapse; }
-  table.sum td { padding:6px 0; border-bottom:1px solid var(--line); }
-  table.sum td.r { text-align:right; font-weight:600; }
-  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#222; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; z-index:20; max-width:90%; }
+  .warn { color:var(--amber); } .err { color:var(--red); } .ok { color:var(--green); }
+  .chosen { display:flex; justify-content:space-between; align-items:center; background:var(--blue-soft); padding:12px; border-radius:12px; gap:10px; }
+  .pm { display:grid; grid-template-columns: repeat(auto-fit, minmax(96px,1fr)); gap:8px; margin-top:6px; }
+  .pm button { padding:14px 6px; border-radius:12px; border:1.5px solid #E2DCD1; background:#fff; font-weight:700; }
+  .pm button.on { border-color:var(--blue); background:var(--blue-soft); color:var(--blue); }
+  pre.receipt { background:#FFFDF7; border:1px solid #EFE6D3; border-radius:6px; padding:14px 12px; font-size:12px; line-height:1.4; overflow:auto; white-space:pre; font-family:"Courier New", ui-monospace, monospace; box-shadow:0 6px 18px rgba(0,0,0,.08); margin:0 auto 14px; max-width:340px;
+    -webkit-mask: radial-gradient(circle 5px at 7px 100%, transparent 98%, #000) -7px 0/14px 100% repeat-x; }
+  .doc { display:flex; justify-content:space-between; align-items:center; padding:12px 2px; border-bottom:1px solid #F3EEE6; cursor:pointer; gap:10px; }
+  .doc:last-child { border-bottom:0; }
+  .doc .r { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#eee; margin-left:6px; vertical-align:middle; }
+  .tag.CN { background:var(--red-soft); color:#9A3412; } .tag.INV { background:var(--blue-soft); color:var(--blue); } .tag.CS { background:var(--green-soft); color:var(--green); }
+  .actions { display:grid; gap:2px; }
+  table.sum { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  table.sum td { padding:9px 0; border-bottom:1px solid #F3EEE6; }
+  table.sum td.r { text-align:right; font-weight:700; }
+  /* home */
+  .hello { margin:2px 2px 12px; } .hello b { font-size:22px; font-weight:800; letter-spacing:-.3px; } .hello div { color:var(--muted); font-size:14px; margin-top:2px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .stat { background:#fff; border-radius:14px; padding:12px 10px; box-shadow:var(--shadow); border:1px solid #F1ECE3; }
+  .stat .k { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+  .stat .v { font-size:18px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .stat .v small { font-size:12px; font-weight:600; color:var(--muted); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .tile { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:16px 14px; min-height:112px; border-radius:18px; border:1px solid #F1ECE3; background:#fff; box-shadow:var(--shadow); text-align:left; font-weight:700; font-size:16px; color:var(--ink); }
+  .tile .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--blue-soft); color:var(--blue); }
+  .tile small { display:block; font-weight:500; color:var(--muted); font-size:12px; margin-top:2px; }
+  .tile.main { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:0; background:linear-gradient(135deg,#002FA7,#1E4FD8); color:#fff; border:0; box-shadow:0 8px 20px rgba(0,47,167,.3); padding:18px 16px; font-size:19px; }
+  .tile.main .ic { background:rgba(255,255,255,.18); color:#fff; width:46px; height:46px; }
+  .tile.main small { color:rgba(255,255,255,.8); font-size:13px; }
+  .tile.ret .ic { background:var(--red-soft); color:#9A3412; }
+  .tile.cont { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:0; background:var(--amber-soft); border-color:#FDE68A; }
+  .tile.cont .ic { background:#FDE68A; color:#7C5A00; }
+  .syncbox { display:flex; align-items:center; gap:12px; }
+  .syncbox .dot { width:10px; height:10px; border-radius:50%; background:var(--green); flex:0 0 auto; box-shadow:0 0 0 4px var(--green-soft); }
+  .syncbox .dot.warn { background:#F59E0B; box-shadow:0 0 0 4px var(--amber-soft); }
+  .syncbox .t { flex:1; } .syncbox .t b { font-size:15px; }
+  .mini { display:flex; gap:8px; margin-bottom:10px; }
+  .mini button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 8px; border-radius:12px; border:1px solid #E2DCD1; background:#fff; font-weight:600; font-size:14px; color:var(--ink); }
+  .ver { text-align:center; color:#A8A29E; font-size:12px; margin-top:14px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1B1F2A; color:#fff; padding:12px 18px; border-radius:14px; font-size:14px; display:none; z-index:20; max-width:90%; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   #printArea { display:none; }
   @media print {
     body { background:#fff; }
@@ -90,7 +120,7 @@
 <script>
 /* ================= Storage ================= */
 var STORE = 'bakeryBilling.v1';
-var APP_VERSION = '2.6';
+var APP_VERSION = '2.7';
 var S = (function () { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })();
 S.config = S.config || { paper: '58', printMode: 'rawbt', allowPriceEdit: false };
 if (!S.config.companies && S.config.company) S.config.companies = [S.config.company];   // upgrade from v1
@@ -393,28 +423,60 @@ function render() {
 }
 
 /* ---- Home ---- */
+var ICON = (function () {
+  function svg(d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  return {
+    invoice: svg('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h7M9 17h5"/>'),
+    ret: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+    list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
+    cart: svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/>'),
+    pen: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'),
+    user: svg('<path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>'),
+    box: svg('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    sync: svg('<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12A9 9 0 0 1 18.5 5.7L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/>')
+  };
+})();
+function greeting() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 function vHome() {
-  var p = pending().length + pendingVoids().length, cf = conflicts(), d = draft();
-  var h = '';
+  var p = pending().length + pendingVoids().length + S.newMaster.filter(function (x) { return !x.synced; }).length, cf = conflicts(), d = draft();
+  var t = today(), docs = myDocs().filter(function (x) { return x.date === t && live(x); });
+  var h = '<div class="hello"><b>' + greeting() + (S.config.staff ? ', ' + esc(S.config.staff) : '') + '</b><div>' +
+    new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div>';
   if (cf.length) h += '<div class="card err"><b>Number clash:</b> ' + cf.map(function (x) { return esc(x.docNo); }).join(', ') +
-    ' already exist in the Sheet from another phone. Two phones are using the same device code. Tell the office before issuing more.</div>';
-  if (d) h += '<button class="big alt" onclick="show(\'edit\')">↩ Continue unfinished ' + ({ CN: 'return', CS: 'sale', INV: 'invoice' })[d.type] + (d.customerName ? ' – ' + esc(d.customerName) : '') + '</button>';
+    ' already exist in the Sheet from another device. Two devices are using the same device code. Tell the office before issuing more.</div>';
   if (isCafe()) {
-    h += '<button class="big" onclick="newDoc(\'CS\')">🛒 New Sale</button>';
-    h += '<button class="big alt" onclick="show(\'list\')">📋 Today\'s sales & closing</button>';
+    var cs = docs.filter(function (x) { return x.type === 'CS'; }), tot = cs.reduce(function (a, x) { return a + x.total; }, 0);
+    var cash = cs.filter(function (x) { return /cash/i.test(x.paymentMethod); }).reduce(function (a, x) { return a + x.total; }, 0);
+    h += '<div class="stats"><div class="stat"><div class="k">Sales today</div><div class="v">' + cs.length + '</div></div>' +
+      '<div class="stat"><div class="k">Takings</div><div class="v"><small>RM</small> ' + money(tot) + '</div></div>' +
+      '<div class="stat"><div class="k">Cash</div><div class="v"><small>RM</small> ' + money(cash) + '</div></div></div>';
   } else {
-    h += '<button class="big" onclick="newDoc(\'INV\')">🧾 New Invoice</button>';
-    h += '<button class="big cn" onclick="newDoc(\'CN\')">↩ New Return (Credit Note)</button>';
-    h += '<button class="big alt" onclick="show(\'list\')">📋 Today\'s documents</button>';
+    var inv = docs.filter(function (x) { return x.type === 'INV'; }), cn = docs.filter(function (x) { return x.type === 'CN'; });
+    var ti = inv.reduce(function (a, x) { return a + x.total; }, 0), tc = cn.reduce(function (a, x) { return a + x.total; }, 0);
+    h += '<div class="stats"><div class="stat"><div class="k">Invoices</div><div class="v">' + inv.length + '</div></div>' +
+      '<div class="stat"><div class="k">Returns</div><div class="v"><small>RM</small> ' + money(tc) + '</div></div>' +
+      '<div class="stat"><div class="k">Net today</div><div class="v"><small>RM</small> ' + money(ti - tc) + '</div></div></div>';
   }
-  h += '<div class="card"><div class="row"><div>' +
-       (p ? '<b class="warn">' + p + ' document(s) waiting for signal</b>' : '<span class="ok">All documents sent</span>') +
-       '<div class="muted">Last sync: ' + timeAgo(S.lastSyncOk) + (S.lastError ? ' · <span class="err">' + esc(S.lastError) + '</span>' : '') + '</div></div>' +
-       '<button class="btn" style="flex:0 0 auto" onclick="sync(true)">Sync now</button></div></div>';
-  h += '<div class="row" style="margin-bottom:10px">' + (isCafe() ? '' : '<button class="btn" onclick="show(\'addCust\')">➕ Add customer</button>') +
-       '<button class="btn" onclick="show(\'addItem\')">➕ Add item</button></div>';
-  h += '<button class="btn" onclick="show(\'settings\')">⚙ Settings</button>';
-  h += '<p class="muted" style="text-align:center">App version ' + APP_VERSION + '</p>';
+  h += '<div class="tiles">';
+  if (d) h += '<button class="tile cont" onclick="show(\'edit\')"><span class="ic">' + ICON.pen + '</span><span>Continue ' + ({ CN: 'return', CS: 'sale', INV: 'invoice' })[d.type] + '<small>' + (d.customerName ? esc(d.customerName) + ' · ' : '') + d.lines.length + ' item(s)</small></span></button>';
+  if (isCafe()) {
+    h += '<button class="tile main" onclick="newDoc(\'CS\')"><span class="ic">' + ICON.cart + '</span><span>New Sale<small>Search, tap, take payment</small></span></button>';
+    h += '<button class="tile" onclick="show(\'list\')"><span class="ic">' + ICON.list + '</span><span>Today &amp; closing<small>Totals by payment</small></span></button>';
+    h += '<button class="tile" onclick="show(\'addItem\')"><span class="ic">' + ICON.box + '</span><span>Add item<small>Manager</small></span></button>';
+  } else {
+    h += '<button class="tile main" onclick="newDoc(\'INV\')"><span class="ic">' + ICON.invoice + '</span><span>New Invoice<small>Pick shop, add items, print</small></span></button>';
+    h += '<button class="tile ret" onclick="newDoc(\'CN\')"><span class="ic">' + ICON.ret + '</span><span>New Return<small>Credit note</small></span></button>';
+    h += '<button class="tile" onclick="show(\'list\')"><span class="ic">' + ICON.list + '</span><span>Today\'s documents<small>' + docs.length + ' issued</small></span></button>';
+  }
+  h += '</div>';
+  h += '<div class="card"><div class="syncbox"><span class="dot' + (p ? ' warn' : '') + '"></span><div class="t">' +
+       (p ? '<b>' + p + ' waiting for signal</b>' : '<b>All sent to office</b>') +
+       '<div class="muted">Last sync ' + timeAgo(S.lastSyncOk) + (S.lastError ? ' · <span class="err">' + esc(S.lastError) + '</span>' : '') + '</div></div>' +
+       '<button class="btn" style="flex:0 0 auto;display:flex;gap:6px;align-items:center" onclick="sync(true)">' + ICON.sync + 'Sync</button></div></div>';
+  h += '<div class="mini">' + (isCafe() ? '' : '<button onclick="show(\'addCust\')">' + ICON.user + 'Add customer</button><button onclick="show(\'addItem\')">' + ICON.box + 'Add item</button>') +
+       '<button onclick="show(\'settings\')">' + ICON.gear + 'Settings</button></div>';
+  h += '<div class="ver">App version ' + APP_VERSION + ' · ' + esc(S.config.device || '') + '</div>';
   return h;
 }
 
@@ -467,7 +529,7 @@ function draftTotal() { return r2(draft().lines.reduce(function (s, l) { return 
 function vEdit() {
   var d = draft(); if (!d) { screen = 'home'; return vHome(); }
   var isCN = d.type === 'CN', isCS = d.type === 'CS';
-  var h = '<h2>' + (isCS ? '🛒 New Sale' : isCN ? '↩ New Return (Credit Note)' : '🧾 New Invoice') + '</h2>';
+  var h = '<h2>' + (isCS ? 'New Sale' : isCN ? 'New Return (Credit Note)' : 'New Invoice') + '</h2>';
   if (!isCS) {
     h += '<div class="card">';
     if (d.customerId) {
@@ -659,7 +721,7 @@ function nextMasterId(kind) {   // FJC-M1-001 for customers, FJ-M1-001 for items
 }
 function vAddCust(name) {
   var m = M(), lv = (m.priceLevels || []).map(function (l) { return l.l; });
-  return '<h2>➕ Add customer – ' + esc(S.config.company) + '</h2><div class="card">' +
+  return '<h2>Add customer · ' + esc(S.config.company) + '</h2><div class="card">' +
     '<label>Shop / customer name</label><input id="nName" value="' + esc(name || '') + '">' +
     '<div class="row"><div><label>Terms</label><select id="nTerms" onchange="$(\'nDaysW\').style.display=this.value===\'Credit\'?\'\':\'none\'"><option>Cash</option><option>Credit</option></select></div>' +
     '<div id="nDaysW" style="display:none"><label>Credit days</label><input id="nDays" type="number" inputmode="numeric" placeholder="30"></div></div>' +
@@ -671,7 +733,7 @@ function vAddCust(name) {
     '<p class="muted">Special prices for this customer are set in the Prices tab of the Sheet.</p>';
 }
 function vAddItem(name) {
-  return '<h2>➕ Add item – ' + esc(S.config.company) + '</h2><div class="card">' +
+  return '<h2>Add item · ' + esc(S.config.company) + '</h2><div class="card">' +
     '<label>Item name (include the size, e.g. "Butter Bun 6 pcs")</label><input id="nName" value="' + esc(name || '') + '">' +
     '<div class="row"><div><label>Unit</label><select id="nUnit"><option>pc</option><option>pkt</option><option>box</option><option>kg</option></select></div>' +
     '<div><label>Price (RM)</label><input id="nPrice" type="number" inputmode="decimal" step="any" placeholder="blank = type at sale"></div></div>' +
@@ -722,7 +784,7 @@ var VOID_REASONS = ['Wrong payment method', 'Wrong quantity', 'Wrong price', 'Wr
 function vVoid(no) {
   var d = getDoc(no); if (!d) return '<p>Document not found.</p>';
   var cns = d.type === 'INV' ? S.docs.filter(function (x) { return x.type === 'CN' && x.linkedInvoice === d.docNo && x.company === d.company && live(x); }) : [];
-  return '<h2>✏️ Correct / void ' + esc(d.docNo) + '</h2><div class="card">' +
+  return '<h2>Correct / void ' + esc(d.docNo) + '</h2><div class="card">' +
     '<div>' + esc(d.type === 'CS' ? d.paymentMethod : d.customerName) + ' · <b>RM ' + money(d.total) + '</b></div>' +
     '<label>Reason</label><select id="vReason">' + VOID_REASONS.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select>' +
     '<label>Manager PIN</label><input id="vPin" type="password" inputmode="numeric" autocomplete="off">' +
