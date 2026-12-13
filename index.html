@@ -12,30 +12,31 @@
   :root {
     --blue:#002FA7; --blue-2:#1E4FD8; --blue-soft:#E8EEFC; --ink:#1B1F2A; --muted:#6B7280; --line:#ECE7DE;
     --bg:#FAF6EF; --card:#FFFFFF; --red:#C2410C; --red-soft:#FDEDE4; --green:#15803D; --green-soft:#E6F4EA; --amber:#B45309; --amber-soft:#FEF3C7;
+    --g1:#002FA7; --g2:#1E4FD8; --glow:rgba(0,47,167,.28); --edge:transparent;
     --radius:16px; --shadow:0 1px 2px rgba(27,31,42,.04), 0 4px 14px rgba(27,31,42,.06);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); font-size:16px; line-height:1.4; }
-  header { background:linear-gradient(135deg, #002FA7 0%, #1E4FD8 100%); color:#fff; padding:14px 16px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px rgba(0,47,167,.25); }
+  header { background:linear-gradient(135deg, var(--g1) 0%, var(--g2) 100%); color:#fff; padding:14px 16px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px var(--glow); border-bottom:3px solid var(--edge); transition:background .25s; }
   header .co { font-weight:800; font-size:16px; letter-spacing:.2px; line-height:1.2; }
   header .sub { font-size:12px; opacity:.85; margin-top:2px; }
   .badge { font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.18); white-space:nowrap; cursor:pointer; border:1px solid rgba(255,255,255,.25); }
   .badge.warn { background:#FCD34D; color:#3B2F00; border-color:#FCD34D; }
   .badge.err { background:#F87171; border-color:#F87171; }
   #coBar { display:none; gap:6px; padding:10px 12px; background:var(--bg); position:sticky; top:62px; z-index:4; border-bottom:1px solid var(--line); }
-  #coBar button { flex:1; padding:9px 6px; border-radius:999px; border:1.5px solid #CBD5F5; background:#fff; color:var(--blue); font-weight:700; font-size:14px; }
-  #coBar button.on { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 8px rgba(0,47,167,.3); }
+  #coBar button { flex:1; padding:9px 6px; border-radius:999px; border:1.5px solid var(--c); background:#fff; color:var(--c); font-weight:800; font-size:14px; }
+  #coBar button.on { background:var(--c); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.22); }
   main { padding:14px 14px 28px; max-width:640px; margin:0 auto; }
   h2 { margin:4px 2px 14px; font-size:21px; font-weight:800; letter-spacing:-.2px; }
   .card { background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:12px; box-shadow:var(--shadow); border:1px solid #F1ECE3; }
   .card.err { background:var(--red-soft); border-color:#F8C9B2; color:#7C2D12; }
   button { font:inherit; cursor:pointer; }
   button:active { transform:scale(.98); }
-  .big { display:flex; align-items:center; gap:12px; width:100%; padding:16px; margin:0 0 10px; font-size:17px; font-weight:700; border:0; border-radius:var(--radius); color:#fff; background:var(--blue); text-align:left; box-shadow:0 4px 14px rgba(0,47,167,.25); }
+  .big { display:flex; align-items:center; gap:12px; width:100%; padding:16px; margin:0 0 10px; font-size:17px; font-weight:700; border:0; border-radius:var(--radius); color:#fff; background:var(--blue); text-align:left; box-shadow:0 4px 14px var(--glow); }
   .big.cn { background:#9A3412; box-shadow:0 4px 14px rgba(154,52,18,.22); }
   .big.alt { background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow); }
   .btn { padding:12px 14px; border-radius:12px; border:1px solid #E2DCD1; background:#fff; font-weight:600; color:var(--ink); }
-  .btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 3px 10px rgba(0,47,167,.25); }
+  .btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 3px 10px var(--glow); }
   .btn.danger { color:var(--red); }
   .row { display:flex; gap:10px; align-items:center; }
   .row > * { flex:1; }
@@ -43,7 +44,7 @@
   label.chk { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:15px; margin:8px 0; text-transform:none; letter-spacing:0; font-weight:500; }
   label.chk input { width:20px; height:20px; accent-color:var(--blue); }
   input, select, textarea { width:100%; padding:12px; font:inherit; border:1.5px solid #E2DCD1; border-radius:12px; background:#fff; color:var(--ink); }
-  input:focus, select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(0,47,167,.12); }
+  input:focus, select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft); }
   input[type=number] { text-align:right; font-variant-numeric:tabular-nums; }
   .list { max-height:320px; overflow:auto; border:1px solid var(--line); border-radius:12px; margin-top:8px; background:#fff; }
   .list button.pick { display:block; width:100%; text-align:left; padding:12px 14px; border:0; border-bottom:1px solid #F3EEE6; background:#fff; font-weight:600; }
@@ -85,7 +86,7 @@
   .tile { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:16px 14px; min-height:112px; border-radius:18px; border:1px solid #F1ECE3; background:#fff; box-shadow:var(--shadow); text-align:left; font-weight:700; font-size:16px; color:var(--ink); }
   .tile .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--blue-soft); color:var(--blue); }
   .tile small { display:block; font-weight:500; color:var(--muted); font-size:12px; margin-top:2px; }
-  .tile.main { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:0; background:linear-gradient(135deg,#002FA7,#1E4FD8); color:#fff; border:0; box-shadow:0 8px 20px rgba(0,47,167,.3); padding:18px 16px; font-size:19px; }
+  .tile.main { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:0; background:linear-gradient(135deg,var(--g1),var(--g2)); color:#fff; border:0; box-shadow:0 8px 20px var(--glow); padding:18px 16px; font-size:19px; }
   .tile.main .ic { background:rgba(255,255,255,.18); color:#fff; width:46px; height:46px; }
   .tile.main small { color:rgba(255,255,255,.8); font-size:13px; }
   .tile.ret .ic { background:var(--red-soft); color:#9A3412; }
@@ -98,6 +99,36 @@
   .mini { display:flex; gap:8px; margin-bottom:10px; }
   .mini button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 8px; border-radius:12px; border:1px solid #E2DCD1; background:#fff; font-weight:600; font-size:14px; color:var(--ink); }
   .ver { text-align:center; color:#A8A29E; font-size:12px; margin-top:14px; }
+  /* ===== Company colours ===== */
+  body.co-FJ { --blue:#002FA7; --blue-2:#1E4FD8; --blue-soft:#E8EEFC; --bg:#FAF6EF; --g1:#002FA7; --g2:#1E4FD8; --glow:rgba(0,47,167,.28); --edge:transparent; }
+  body.co-SR { --blue:#3730A3; --blue-2:#4F46E5; --blue-soft:#ECEBFB; --bg:#F7F6FB; --g1:#1E1B5E; --g2:#3730A3; --glow:rgba(55,48,163,.28); --edge:#D4A72C; }
+  body.co-FC { --blue:#7A3E1D; --blue-2:#B0612E; --blue-soft:#F7E9DC; --bg:#FBF4EA; --g1:#5C2C12; --g2:#B0612E; --glow:rgba(122,62,29,.28); --edge:transparent; }
+  body.co-SC { --blue:#8A6508; --blue-2:#C9A227; --blue-soft:#FBF1D6; --bg:#FCF8EE; --g1:#7A5A06; --g2:#C9A227; --glow:rgba(138,101,8,.28); --edge:#312E81; }
+  body.co-SR .tile.main, body.co-SC .tile.main { border-bottom:3px solid var(--edge); }
+  .till-search { position:sticky; top:62px; z-index:3; background:var(--bg); padding:2px 0 10px; }
+  body.cafe.multi .till-search { top:118px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .prod { position:relative; min-height:78px; padding:10px 8px; border-radius:14px; border:1px solid #EFE2D3; background:#fff; box-shadow:var(--shadow); text-align:left; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+  .prod .n { font-weight:700; font-size:14px; line-height:1.2; color:var(--ink); }
+  .prod .p { font-size:13px; font-weight:700; color:var(--blue); font-variant-numeric:tabular-nums; }
+  .prod .p.open { color:var(--muted); font-weight:500; font-size:12px; }
+  .prod .q { position:absolute; top:-6px; right:-6px; min-width:24px; height:24px; padding:0 6px; border-radius:999px; background:var(--blue); color:#fff; font-size:13px; font-weight:800; display:grid; place-items:center; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .prod.in { border-color:var(--blue); background:var(--blue-soft); }
+  .basket .bl { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #F3EEE6; }
+  .basket .bl:last-child { border-bottom:0; }
+  .basket .bn { font-weight:700; font-size:15px; } .basket .bn small { display:block; color:var(--muted); font-weight:500; font-size:12px; }
+  .step { display:flex; align-items:center; gap:4px; }
+  .step button { width:36px; height:36px; border-radius:10px; border:1px solid #E2DCD1; background:#fff; font-size:20px; font-weight:700; color:var(--blue); line-height:1; }
+  .step input { width:52px; padding:8px 4px; text-align:center; }
+  .basket .ba { min-width:64px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
+  .basket .pin { width:84px; margin-top:4px; padding:8px; }
+  .cashq { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+  .cashq button { padding:12px 4px; border-radius:12px; border:1.5px solid #E2DCD1; background:#fff; font-weight:700; font-variant-numeric:tabular-nums; }
+  .cashq button.on { border-color:var(--blue); background:var(--blue-soft); color:var(--blue); }
+  .paybar { position:sticky; bottom:0; margin:0 -14px -28px; padding:12px 14px 16px; background:rgba(251,244,234,.96); backdrop-filter:blur(6px); border-top:1px solid #EFE2D3; display:flex; gap:10px; align-items:center; }
+  .paybar .sum { flex:1; } .paybar .sum b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; } .paybar .sum div { color:var(--muted); font-size:12px; }
+  .paybar .btn.primary { flex:0 0 auto; padding:14px 22px; font-size:17px; border-radius:14px; }
+  .empty { text-align:center; color:var(--muted); padding:18px 0 8px; font-size:14px; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1B1F2A; color:#fff; padding:12px 18px; border-radius:14px; font-size:14px; display:none; z-index:20; max-width:90%; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   #printArea { display:none; }
   @media print {
@@ -120,7 +151,7 @@
 <script>
 /* ================= Storage ================= */
 var STORE = 'bakeryBilling.v1';
-var APP_VERSION = '2.7';
+var APP_VERSION = '2.9';
 var S = (function () { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })();
 S.config = S.config || { paper: '58', printMode: 'rawbt', allowPriceEdit: false };
 if (!S.config.companies && S.config.company) S.config.companies = [S.config.company];   // upgrade from v1
@@ -130,6 +161,7 @@ S.docs = S.docs || [];
 S.drafts = S.drafts || {};
 S.newMaster = S.newMaster || [];   // customers / items added on this device, not yet in the Sheet
 if (S.draft) { S.drafts[S.config.company] = S.draft; delete S.draft; }
+var CO_COLOUR = { FJ: '#002FA7', SR: '#3730A3', FC: '#7A3E1D', SC: '#A87C0C' };
 var ALL_COMPANIES = [['FJ', 'Fujisan Bakery Sdn. Bhd.'], ['SR', 'Sweet and Roll Bakery'], ['FC', 'Fujisan Bakery Cafe'], ['SC', 'Sweet and Roll Bakery Cafe']];
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(S)); }
@@ -389,12 +421,13 @@ function badge() {
   var bar = $('coBar');
   if (cos.length > 1 && screen !== 'settings') {
     bar.style.display = 'flex';
-    bar.innerHTML = cos.map(function (c) { return '<button class="' + (c === S.config.company ? 'on' : '') + '" onclick="switchCo(\'' + c + '\')">' + c + '</button>'; }).join('');
+    bar.innerHTML = cos.map(function (c) { return '<button style="--c:' + (CO_COLOUR[c] || '#002FA7') + '" class="' + (c === S.config.company ? 'on' : '') + '" onclick="switchCo(\'' + c + '\')">' + c + '</button>'; }).join('');
   } else bar.style.display = 'none';
 }
+function themeColour() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', CO_COLOUR[S.config.company] || '#002FA7'); }
 function switchCo(c) {
   if (c === S.config.company) return;
-  S.config.company = c; save();
+  S.config.company = c; save(); themeColour();
   toast('Now issuing for ' + M().company.name, 2000);
   show(draft() ? 'edit' : 'home');
 }
@@ -411,6 +444,9 @@ window.addEventListener('popstate', function () { screen = 'home'; render(); });
 function render() {
   var app = $('app');
   if (!S.config.apiUrl || !M()) { if (screen !== 'settings') screen = 'settings'; }
+  document.body.classList.toggle('cafe', isCafe() && screen !== 'settings');
+  ['FJ', 'SR', 'FC', 'SC'].forEach(function (c) { document.body.classList.toggle('co-' + c, S.config.company === c && screen !== 'settings'); });
+  document.body.classList.toggle('multi', (S.config.companies || []).filter(function (c) { return S.master[c]; }).length > 1);
   badge();
   if (screen === 'settings') app.innerHTML = vSettings();
   else if (screen === 'edit') { app.innerHTML = vEdit(); afterEdit(); }
@@ -461,7 +497,7 @@ function vHome() {
   h += '<div class="tiles">';
   if (d) h += '<button class="tile cont" onclick="show(\'edit\')"><span class="ic">' + ICON.pen + '</span><span>Continue ' + ({ CN: 'return', CS: 'sale', INV: 'invoice' })[d.type] + '<small>' + (d.customerName ? esc(d.customerName) + ' · ' : '') + d.lines.length + ' item(s)</small></span></button>';
   if (isCafe()) {
-    h += '<button class="tile main" onclick="newDoc(\'CS\')"><span class="ic">' + ICON.cart + '</span><span>New Sale<small>Search, tap, take payment</small></span></button>';
+    h += '<button class="tile main" onclick="newDoc(\'CS\')"><span class="ic">' + ICON.cart + '</span><span>New Sale<small>Tap items, take payment</small></span></button>';
     h += '<button class="tile" onclick="show(\'list\')"><span class="ic">' + ICON.list + '</span><span>Today &amp; closing<small>Totals by payment</small></span></button>';
     h += '<button class="tile" onclick="show(\'addItem\')"><span class="ic">' + ICON.box + '</span><span>Add item<small>Manager</small></span></button>';
   } else {
@@ -528,6 +564,7 @@ function draftTotal() { return r2(draft().lines.reduce(function (s, l) { return 
 
 function vEdit() {
   var d = draft(); if (!d) { screen = 'home'; return vHome(); }
+  if (d.type === 'CS') return vTill();
   var isCN = d.type === 'CN', isCS = d.type === 'CS';
   var h = '<h2>' + (isCS ? 'New Sale' : isCN ? 'New Return (Credit Note)' : 'New Invoice') + '</h2>';
   if (!isCS) {
@@ -568,8 +605,87 @@ function vEdit() {
   }
   return h;
 }
+/* ===== Café till ===== */
+var tillQ = '';
+function vTill() {
+  var d = draft(), pms = M().company.paymentMethods, t = draftTotal(), n = d.lines.reduce(function (a, l) { return a + (Number(l.qty) || 0); }, 0);
+  var h = '<div class="till-search"><input id="tillQ" placeholder="Search item…" value="' + esc(tillQ) + '" oninput="tillQ=this.value;tillGrid()" autocomplete="off"></div>';
+  h += '<div class="grid" id="tillGrid"></div>';
+  h += '<div class="card basket"><div class="row" style="margin-bottom:4px"><b style="font-size:17px">Basket</b><span class="muted" style="text-align:right">' + n + ' item' + (n === 1 ? '' : 's') + '</span></div><div id="basket">' + basketHtml() + '</div></div>';
+  if (d.lines.length) {
+    h += '<div class="card"><label style="margin-top:0">Payment</label><div class="pm">' + pms.map(function (pm) {
+      return '<button class="' + (pm === d.paymentMethod ? 'on' : '') + '" onclick="setPM(\'' + esc(pm) + '\')">' + esc(pm) + '</button>'; }).join('') + '</div>';
+    if (/cash/i.test(d.paymentMethod)) {
+      var quick = [['Exact', t]].concat([5, 10, 20, 50, 100].filter(function (v) { return v >= t; }).slice(0, 5).map(function (v) { return ['RM' + v, v]; }));
+      h += '<label>Cash received</label><div class="cashq">' + quick.map(function (q) {
+        return '<button class="' + (d.amountReceived !== '' && Number(d.amountReceived) === r2(q[1]) ? 'on' : '') + '" onclick="setCash(' + r2(q[1]) + ')">' + q[0] + '</button>'; }).join('') + '</div>' +
+        '<input type="number" inputmode="decimal" step="any" id="dRecv" style="margin-top:8px" placeholder="Other amount" value="' + esc(d.amountReceived) + '" oninput="draft().amountReceived=this.value;save();tillPay()">' +
+        '<div class="total" style="font-size:20px;margin-top:6px"><span>Change</span><span id="dChange">–</span></div>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="paybar"><div class="sum"><b id="dTot">RM ' + money(t) + '</b><div>' + esc(d.paymentMethod || '') + (d.lines.length ? '' : ' · tap items to add') + '</div></div>' +
+       (d.lines.length ? '<button class="btn" onclick="cancelDraft()">Clear</button>' : '<button class="btn" onclick="cancelDraft()">Close</button>') +
+       '<button class="btn primary" onclick="saveDoc()"' + (d.lines.length ? '' : ' disabled style="opacity:.45"') + '>Charge &amp; print</button></div>';
+  setTimeout(tillPay, 0);
+  return h;
+}
+function tillGrid() {
+  var g = $('tillGrid'); if (!g) return;
+  var q = tillQ.trim().toLowerCase(), d = draft(), inCart = {};
+  d.lines.forEach(function (l) { inCart[l.itemCode] = (inCart[l.itemCode] || 0) + Number(l.qty || 0); });
+  var list = M().items.filter(function (i) { return !q || i.name.toLowerCase().indexOf(q) >= 0 || i.code.toLowerCase().indexOf(q) >= 0; }).slice(0, q ? 60 : 30);
+  g.innerHTML = list.map(function (i) {
+    return '<button class="prod' + (inCart[i.code] ? ' in' : '') + '" onclick="tillAdd(\'' + esc(i.code) + '\')"><span class="n">' + esc(i.name) + '</span>' +
+      (i.price > 0 ? '<span class="p">RM ' + money(i.price) + '</span>' : '<span class="p open">type price</span>') +
+      (inCart[i.code] ? '<span class="q">' + inCart[i.code] + '</span>' : '') + '</button>';
+  }).join('') || '<div class="empty" style="grid-column:1/-1">No item found' + (q ? ' – <a href="#" onclick="show(\'addItem\',' + JSON.stringify(tillQ).replace(/"/g, '&quot;') + ');return false">add "' + esc(tillQ) + '"</a>' : '') + '</div>';
+}
+function basketHtml() {
+  var d = draft();
+  if (!d.lines.length) return '<div class="empty">Basket is empty. Tap an item above.</div>';
+  return d.lines.map(function (l, i) {
+    var edit = l.open || d.priceEdit || S.config.allowPriceEdit;
+    return '<div class="bl"><div class="bn">' + esc(l.itemName) + '<small>' + (l.open ? 'Type the price:' : edit ? 'Price each (RM):' : 'RM ' + money(l.price) + ' each') + '</small>' +
+      (edit ? '<input class="pin" type="number" inputmode="decimal" step="any" placeholder="RM" value="' + (l.open && !l.manual ? '' : l.price) + '" onchange="setLine(' + i + ',\'price\',this.value);tillRefresh(true)">' : '') + '</div>' +
+      '<div class="step"><button onclick="tillQty(' + i + ',-1)">−</button><input type="number" inputmode="decimal" value="' + l.qty + '" onchange="tillSetQty(' + i + ',this.value)"><button onclick="tillQty(' + i + ',1)">+</button></div>' +
+      '<div class="ba">' + money(l.qty * l.price) + '</div></div>';
+  }).join('');
+}
+function tillAdd(code) {
+  var d = draft(), it = getItem(code); if (!it) return;
+  var ex = d.lines.filter(function (l) { return l.itemCode === code; })[0];
+  if (ex) ex.qty = r2(Number(ex.qty) + 1);
+  else d.lines.push({ itemCode: it.code, itemName: it.name, unit: it.unit, qty: 1, price: it.price, reason: '' });
+  reprice(); save(); tillRefresh(true);
+  if (tillQ) { tillQ = ''; if ($('tillQ')) $('tillQ').value = ''; tillGrid(); }
+}
+function tillQty(i, delta) {
+  var l = draft().lines[i]; if (!l) return;
+  l.qty = r2(Number(l.qty) + delta);
+  if (l.qty <= 0) draft().lines.splice(i, 1);
+  save(); tillRefresh(true);
+}
+function tillSetQty(i, v) {
+  var l = draft().lines[i]; if (!l) return;
+  l.qty = Number(v) || 0; if (l.qty <= 0) draft().lines.splice(i, 1);
+  save(); tillRefresh(true);
+}
+function setCash(v) { draft().amountReceived = v; save(); render(); }
+function tillRefresh(full) {
+  var y = window.scrollY;
+  if (full) { render(); window.scrollTo(0, y); return; }
+  if ($('dTot')) $('dTot').textContent = 'RM ' + money(draftTotal());
+  tillPay();
+}
+function tillPay() {
+  var d = draft(); if (!d || !$('dChange')) return;
+  var t = draftTotal(), recv = Number(d.amountReceived);
+  $('dChange').innerHTML = d.amountReceived === '' ? '–' : (recv < t ? '<span class="err">RM ' + money(t - recv) + ' short</span>' : 'RM ' + money(recv - t));
+}
 function setPM(pm) { var d = draft(); d.paymentMethod = pm; if (!/cash/i.test(pm)) d.amountReceived = ''; save(); render(); }
 function afterEdit() {
+  if (draft() && draft().type === 'CS') { tillGrid(); return; }
   if ($('custQ')) { custResults(); $('custQ').focus(); }
   if ($('itemQ')) itemResults();
   updTotals();
@@ -650,7 +766,7 @@ function updTotals() {
     var recv = Number(d.amountReceived);
     $('dChange').innerHTML = d.amountReceived === '' ? '–' : (recv < t ? '<span class="err">RM ' + money(recv - t) + ' short</span>' : 'RM ' + money(recv - t));
   }
-  info.innerHTML = msg;
+  if (info) info.innerHTML = msg;
 }
 function cancelDraft() {
   var d = draft();
@@ -953,7 +1069,7 @@ function printClosing() {
 
 /* ================= Start ================= */
 setPaper();
-render();
+render(); themeColour();
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller, reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {   // a new version was installed: reload once to show it
